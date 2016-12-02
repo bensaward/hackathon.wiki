@@ -87,5 +87,31 @@ while (strchr(buffer, '>')== NULL)
 }
 fseek(fp, lastpipeposition, SEEK_SET); 
 // rewind to the start of the line (ie the number of bytes since the start of the file)
+```
+###_amplify_
+The _amplify_ function is defined as such:
+```c
+int amplify (char **source, size_t sizes, size_t coverage);
+```
+The function returns an integer depending on how many times it called the _mutate_ 
+function. It returns 4 if _mutate_ is called more than 4 times. The use of passing by 
+pointer to this function is perhaps unneccessary but might be faster than passing by 
+value. The behaviour of the 
+function is dependant on the length of the input. In all cases the length of the 
+simulated read will be less than 2.5kbp. For an input larger than 3kbp the following 
+method is used to generate reads:
+```
+|------------------------------------ input read ------------------------------|
 
-##_amplify_
+|------------------------------------------||----------------------------------|  
+		Simulated Read				Simulated Read
+			
+			 |-----------------------------------|
+				     Simulated Read
+```
+If the input is larger than 5kp, the input is split in the same way as the diagram above 
+and each of these is fed back into the _amplify_ function to recursively split the input 
+into small chunks. Each small simulated read is passed to the _mutate_ function.
+
+###_mutate_
+
