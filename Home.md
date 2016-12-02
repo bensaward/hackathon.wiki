@@ -16,6 +16,6 @@ this initially on some _S. Pombe_ data we had obtained thanks to the Nieduszynsk
 being too low to assemble a consensus sequence. This lead to us writing a tool called CoverMax to simulate more reads to try and increase the converage in order to create a consensus 
 sequence.
 
-#[CoverMax](https://github.com/bensaward/hackathon/wiki/covermax)
+##[CoverMax](https://github.com/bensaward/hackathon/wiki/covermax)
 CoverMax attempts to amplify the reads present in a fasta file up to a certain coverage in order to aid with generating a consensus sequence. For more information see its [wiki 
 page](https://github.com/bensaward/hackathon/wiki/covermax).

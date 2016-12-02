@@ -106,12 +106,81 @@ method is used to generate reads:
 |------------------------------------------||----------------------------------|  
 		Simulated Read				Simulated Read
 			
-			 |-----------------------------------|
-				     Simulated Read
+                        |-----------------------------------|
+                                    Simulated Read
 ```
 If the input is larger than 5kp, the input is split in the same way as the diagram above 
 and each of these is fed back into the _amplify_ function to recursively split the input 
-into small chunks. Each small simulated read is passed to the _mutate_ function.
+into small chunks. The input is split into the latter half using a pointer to the middle 
+of the input string and the first half by copying n bytes with _strncpy_.
+``` c
+char *var1=malloc(sizeof(char)*2500); // define our output buffers
+char *var2=malloc(sizeof(char)*2500);
+size_t midpoint = sizes/2;            // find the midpoint of the string
+var2=*source+midpoint+1;              // set the var2 to be the 2nd half of the string 
+strncpy(var1, *source, midpoint);     // copy the first half into var1
+mutate(var1, coverage, strlen(var1)); // pass to mutate
+mutate(var2, coverage, strlen(var2));
+```
+Each small simulated read is passed to the _mutate_ function. 
 
 ###_mutate_
+Surprisingly, it is actually the _mutate_ function that multiplies the number of reads up 
+to the simulated coverage and writes them to the output file.
+``` c
+void mutate(char *source, size_t coverage, size_t length)
+```
+The amplification of reads is achieved by utilising a _for_ loop. The header is printed 
+for each simulated read using a random number generator and the function now moves along 
+the sequence of bases, either doing nothing or mutating in some way:
+``` c
+for (int i=0; i<coverage; i++) // amplify up to the coverage
+    {
+        strcpy(mutatedstring, source); // reset the mutated string
+        fprintf(fout, ">%d-%d-%d-mutate.fasta\n", rand(), rand(), i); // print header
+        for (int pos=0; pos<mutatedstringlen; pos++)  // iterate along each base
+        { 
+	      ...
 
+```
+The mutation mode is picked depending on where a variable falls beetween 1 and 0. If that 
+number is below a certain threshold, no change will be made to that base. This is 
+achieved by _#define SKIP 0.8_ at the top of the header. If the variable falls between 
+0.8 and 0.98, a point mutation will occur at that base, with the base being replaced with 
+an equal probability by any of A, C, G or T. If the variable is above 0.98, a k-mer will 
+be removed from the sequence:
+``` c
+drawmutationmode=rand()/(double)RAND_MAX;  // random between 0 and 1
+if (drawmutationmode > SKIP && drawmutationmode <= INDELRATE) // between 0.8 and 0.95
+{
+	mutatedstring[pos]=generateindel(); // replace the base with another one
+					    // nb misnamed function
+}
+if (drawmutationmode > INDELRATE)
+{
+	int kmerdeletedlen=generatekmerdel(&mutatedstring, pos, strlen(mutatedstring));
+	// pass the mutatedstring to a function to remove a number of bases following 
+that position
+}
+// do nothing if none of these conditions are satisfied and 'skip over' this base
+
+```
+
+###_generatekmerdel_
+Returns the number of bases that were deleted after the position specified:
+``` c
+int generatekmerdel(char **input, int mutation_pos, size_t length)
+```
+A random number between 4 and 6 is generated and this number of bases are removed from 
+the string:
+``` c
+    int kmersize=(rand()%3)+4;          //kmer length between 4-6
+    char *beforedel=malloc(sizeof(char)*length);
+    char *afterdel=malloc(sizeof(char)*length);
+    beforedel=*input;                   // first half
+    afterdel=*input+mutation_pos;      // second half
+    *afterdel='\0';                   // terminate first string using NULL character
+    afterdel+=kmersize;               // move the pointer forward 'deleting' the bases
+    strcpy(*input, beforedel);       // overwrite the string with first half
+    strcat(*input, afterdel);        // copy in the second half afterwards
+```
